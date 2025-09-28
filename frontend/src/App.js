@@ -17,6 +17,12 @@ import RecallSimulation from './components/RecallSimulation';
 import AdminPanel from './components/AdminPanel';
 import FileUpload from './components/FileUpload';
 import QRScanner from './components/QRScanner';
+import FarmerApp from './components/FarmerApp';
+import Analytics from './components/Analytics';
+import Reports from './components/Reports';
+import UsersManagement from './components/UsersManagement';
+import Settings from './components/Settings';
+import ProtectedRoute from './components/ProtectedRoute';
 
 // Create a theme
 const theme = createTheme({
@@ -48,6 +54,86 @@ const theme = createTheme({
 
 // Auth context for managing user state
 export const AuthContext = React.createContext();
+
+// Main app wrapper that handles routing and page state
+const AppWrapper = ({ user, onLogout, onProfileUpdate }) => {
+  const [currentPage, setCurrentPage] = useState('dashboard');
+
+  // Page change handler
+  const handlePageChange = (pageId) => {
+    setCurrentPage(pageId);
+  };
+
+  return (
+    <MainLayout 
+      user={user} 
+      onLogout={onLogout}
+      currentPage={currentPage}
+      onPageChange={handlePageChange}
+    >
+      <Routes>
+        <Route path="/" element={<ModernDashboard />} />
+        <Route path="/dashboard" element={<ModernDashboard />} />
+        <Route path="/collect" element={
+          <ProtectedRoute user={user} requiredRoles={['admin', 'farmer', 'processor']}>
+            <CollectionForm />
+          </ProtectedRoute>
+        } />
+        <Route path="/collection" element={
+          <ProtectedRoute user={user} requiredRoles={['admin', 'farmer', 'processor']}>
+            <CollectionForm />
+          </ProtectedRoute>
+        } />
+        <Route path="/consumer" element={
+          <ProtectedRoute user={user} requiredRoles={['admin', 'consumer']}>
+            <ConsumerPortal />
+          </ProtectedRoute>
+        } />
+        <Route path="/consumer-portal" element={
+          <ProtectedRoute user={user} requiredRoles={['admin', 'consumer']}>
+            <ConsumerPortal />
+          </ProtectedRoute>
+        } />
+        <Route path="/farmer-app" element={
+          <ProtectedRoute user={user} requiredRoles={['admin', 'farmer']}>
+            <FarmerApp />
+          </ProtectedRoute>
+        } />
+        <Route path="/qrscan" element={<QRScanner />} />
+        <Route path="/qr-scanner" element={<QRScanner />} />
+        <Route path="/analytics" element={
+          <ProtectedRoute user={user} requiredRoles={['admin', 'processor', 'regulator']}>
+            <Analytics />
+          </ProtectedRoute>
+        } />
+        <Route path="/admin" element={
+          <ProtectedRoute user={user} requiredRoles={['admin']}>
+            <AdminPanel />
+          </ProtectedRoute>
+        } />
+        <Route path="/recall" element={
+          <ProtectedRoute user={user} requiredRoles={['admin', 'regulator']}>
+            <RecallSimulation />
+          </ProtectedRoute>
+        } />
+        <Route path="/reports" element={
+          <ProtectedRoute user={user} requiredRoles={['admin', 'processor', 'regulator']}>
+            <Reports />
+          </ProtectedRoute>
+        } />
+        <Route path="/users" element={
+          <ProtectedRoute user={user} requiredRoles={['admin']}>
+            <UsersManagement />
+          </ProtectedRoute>
+        } />
+        <Route path="/profile" element={<UserProfile user={user} onUpdate={onProfileUpdate} />} />
+        <Route path="/settings" element={<Settings />} />
+        <Route path="/upload" element={<FileUpload />} />
+        <Route path="*" element={<Navigate to="/dashboard" />} />
+      </Routes>
+    </MainLayout>
+  );
+};
 
 function App() {
   const [user, setUser] = useState(null);
@@ -121,22 +207,7 @@ function App() {
   // Extract main content logic for clarity
   let mainContent;
   if (user) {
-    mainContent = (
-      <MainLayout user={user} onLogout={handleLogout}>
-        <Routes>
-          <Route path="/" element={<ModernDashboard />} />
-          <Route path="/dashboard" element={<ModernDashboard />} />
-          <Route path="/collect" element={<CollectionForm />} />
-          <Route path="/consumer" element={<ConsumerPortal />} />
-          <Route path="/recall" element={<RecallSimulation />} />
-          <Route path="/admin" element={user.role === 'admin' ? <AdminPanel /> : <Navigate to="/dashboard" />} />
-          <Route path="/upload" element={<FileUpload />} />
-          <Route path="/qrscan" element={<QRScanner />} />
-          <Route path="/profile" element={<UserProfile user={user} onUpdate={handleProfileUpdate} />} />
-          <Route path="*" element={<Navigate to="/dashboard" />} />
-        </Routes>
-      </MainLayout>
-    );
+    mainContent = <AppWrapper user={user} onLogout={handleLogout} onProfileUpdate={handleProfileUpdate} />;
   } else if (showSignup) {
     mainContent = (
       <Signup 
@@ -169,7 +240,7 @@ function App() {
       <CssBaseline />
       <AuthContext.Provider value={authContextValue}>
         <Router>
-          <Box className="App">
+          <Box className="App" sx={{ minHeight: '100vh', width: '100%' }}>
             {mainContent}
           </Box>
         </Router>
